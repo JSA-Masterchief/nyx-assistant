@@ -25,6 +25,12 @@ from .memory import Memory
 from .registry import REGISTRY
 from .safety import AuditLog, parse_yes_no
 
+# Her 3D model: the "avaturn" avatar from github.com/met4citizen/TalkingHead
+# (made with Avaturn, for non-commercial use). Not stored in this repo:
+# downloaded once from a pinned commit and cached in the data folder.
+AVATAR_URL = ("https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@7dfb8c08d76ade04d399c9f93347d606cfa426f1"
+              "/avatars/avaturn.glb")
+
 FOLLOW_UP_S = 6.0          # after she answers, you can reply without saying her name
 COMMAND_WAIT_S = 8.0       # after "Cortana..." alone, how long she waits for the rest
 CONFIRM_WAIT_S = 15.0
@@ -272,6 +278,26 @@ class Cortana:
                                         f"--user-data-dir={profile}", "--no-first-run",
                                         "--no-default-browser-check", "--disable-features=Translate"])
 
+    def fetch_avatar(self) -> None:
+        """Cache her model locally, once (about 14 MB)."""
+        target = self.c.data_dir / "avatar.glb"
+        if target.is_file() and target.stat().st_size > 1_000_000:
+            return
+        try:
+            import requests
+            tmp = target.with_suffix(".part")
+            with requests.get(AVATAR_URL, stream=True, timeout=30) as r:
+                r.raise_for_status()
+                with open(tmp, "wb") as f:
+                    for chunk in r.iter_content(1 << 16):
+                        f.write(chunk)
+            if tmp.read_bytes()[:4] != b"glTF":
+                raise ValueError("not a glTF file")
+            tmp.replace(target)
+            log.info("avatar cached at %s", target)
+        except Exception:
+            log.exception("couldn't cache the avatar; the window will fetch it directly")
+
     def boot(self) -> None:
         from .tools import apps
         threading.Thread(target=apps.app_index, daemon=True).start()          # index apps early
@@ -305,7 +331,9 @@ class Cortana:
     def run(self) -> None:
         if self.use_ui:
             from .ui.server import UIServer
-            self.server = UIServer(self.bus, self.on_client, self.c.ui_port, hello=self.hello)
+            threading.Thread(target=self.fetch_avatar, daemon=True, name="avatar").start()
+            self.server = UIServer(self.bus, self.on_client, self.c.ui_port, hello=self.hello,
+                                   avatar=self.c.data_dir / "avatar.glb")
             self.server.start()
             time.sleep(0.4)
             self.open_window()

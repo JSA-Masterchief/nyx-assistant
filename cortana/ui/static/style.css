@@ -43,7 +43,11 @@ body[data-state="idle"] .status-dot { animation: breathe 3.2s ease-in-out infini
 
 /* stage ------------------------------------------------------------ */
 .stage { position: relative; flex: 1 1 auto; min-height: 240px; margin: 4px -16px 0; }
-#holo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#holo, #holo3 { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+body.avatar #holo, body.avatar .beam, body.avatar .base, body.avatar .halo { display: none; }
+body.avatar { background: var(--bg); }
+#holo3 { -webkit-mask-image: radial-gradient(ellipse 72% 66% at 50% 47%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 66% at 50% 47%, #000 58%, transparent 100%); }
 .beam { position: absolute; left: 50%; bottom: 20%; width: 88%; height: 76%; transform: translateX(-50%);
   clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0);
   background: linear-gradient(to top, color-mix(in srgb, var(--accent) 26%, transparent), transparent 85%);

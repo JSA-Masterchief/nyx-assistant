@@ -50,7 +50,9 @@
   <footer class="foot"><span id="hint">Say “Cortana” to wake her</span><span><kbd>Esc</kbd> stop</span></footer>
   <div class="toast" id="toast" hidden></div>
 </main>
-<script src="hologram.js"></script>
+<script>window.Holo = { _s: 'booting', set: function (s) { this._s = s; }, level: function () {}, ok: true };</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script type="module" src="avatar.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

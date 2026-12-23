@@ -75,8 +75,7 @@ async def shoot(ws_url, url, out, w, h, wait, probe, gif=0):
                 await asyncio.sleep(max(0, 0.1 - (time.time() - t)))
             box = (int(w * 0.08), int(h * 0.08), int(w * 0.92), int(h * 0.70))
             frames = [f.crop(box).resize((300, int(300 * (box[3] - box[1]) / (box[2] - box[0])))) for f in frames]
-            pal = frames[len(frames) // 2].quantize(colors=128, method=Image.Quantize.MEDIANCUT)
-            frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+            frames = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for f in frames]
             frames[0].save(out, save_all=True, append_images=frames[1:], duration=100, loop=0, optimize=True)
             print(f"   gif: {len(frames)} frames")
         else:

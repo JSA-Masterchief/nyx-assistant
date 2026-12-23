@@ -46,13 +46,19 @@ class Bus:
             self.loop.call_soon_threadsafe(q.put_nowait, event)
 
 
-def create_app(bus: Bus, on_message, token: str, port: int, hello=None) -> Starlette:
+def create_app(bus: Bus, on_message, token: str, port: int, hello=None, avatar: Path | None = None) -> Starlette:
     origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
 
     async def index(request):
         if not secrets.compare_digest(request.query_params.get("t", ""), token):
             return PlainTextResponse("Cortana's window needs the link printed in the terminal.", status_code=403)
         return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
+
+    async def avatar_file(request):
+        # her 3D model, cached locally on first run (see app.fetch_avatar)
+        if avatar is not None and avatar.is_file():
+            return FileResponse(avatar, media_type="model/gltf-binary", headers={"Cache-Control": "max-age=86400"})
+        return PlainTextResponse("not cached yet", status_code=404)
 
     async def ws(socket: WebSocket):
         if (socket.headers.get("origin") not in origins
@@ -96,14 +102,14 @@ def create_app(bus: Bus, on_message, token: str, port: int, hello=None) -> Starl
         finally:
             bus.clients.discard(q)
 
-    return Starlette(routes=[Route("/", index), WebSocketRoute("/ws", ws),
+    return Starlette(routes=[Route("/", index), Route("/avatar.glb", avatar_file), WebSocketRoute("/ws", ws),
                              Mount("/", StaticFiles(directory=STATIC), name="static")])
 
 
 class UIServer:
-    def __init__(self, bus: Bus, on_message, port: int, hello=None):
+    def __init__(self, bus: Bus, on_message, port: int, hello=None, avatar: Path | None = None):
         self.port, self.token = port, secrets.token_urlsafe(18)
-        self.app = create_app(bus, on_message, self.token, port, hello)
+        self.app = create_app(bus, on_message, self.token, port, hello, avatar)
         self.server = None
 
     @property

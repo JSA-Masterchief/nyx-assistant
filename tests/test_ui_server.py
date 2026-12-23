@@ -23,8 +23,9 @@ def test_page_needs_the_token(client):
     assert client.get("/").status_code == 403
     assert client.get("/?t=wrong").status_code == 403
     r = client.get(f"/?t={TOKEN}")
-    assert r.status_code == 200 and "hologram.js" in r.text
-    assert client.get("/hologram.js").status_code == 200
+    assert r.status_code == 200 and "avatar.js" in r.text
+    assert client.get("/hologram.js").status_code == 200        # the fallback
+    assert client.get("/vendor/three.module.min.js").status_code == 200
 
 
 def test_socket_accepts_its_own_page(client):
@@ -46,3 +47,12 @@ def test_socket_rejects_strangers(client, path, headers):
         with client.websocket_connect(path, headers=headers) as ws:
             ws.receive_text()
     assert client.received == []
+
+
+def test_avatar_is_served_only_once_cached(tmp_path):
+    glb = tmp_path / "avatar.glb"
+    c = TestClient(create_app(Bus(), lambda m: None, TOKEN, PORT, avatar=glb))
+    assert c.get("/avatar.glb").status_code == 404
+    glb.write_bytes(b"glTF" + b"\0" * 100)
+    r = c.get("/avatar.glb")
+    assert r.status_code == 200 and r.content.startswith(b"glTF")

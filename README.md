@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/cortana.gif" width="300" alt="Cortana's hologram: a woman's bust made of points of light, listening, thinking with orbiting data rings, then speaking">
+<img src="docs/cortana.gif" width="300" alt="Cortana's hologram: a full-body woman made of blue light on a projector, thinking with a hand at her chin, gesturing as she speaks, clasping her hands while listening, turning amber to ask for confirmation">
 
 # Cortana
 
 **A voice assistant that lives on your Windows laptop, runs entirely on it, and asks before she does anything you can't undo.**
 
-Say "Cortana…" and talk. She opens apps, answers questions, sets reminders, controls your music, finds files and remembers what you tell her across conversations. A holographic avatar listens, thinks and speaks with you.
+Say "Cortana…" and talk. She opens apps, answers questions, sets reminders, controls your music, finds files and remembers what you tell her across conversations. A full-body holographic avatar listens, thinks, gestures and speaks with you.
 
 [Live hologram demo](https://jsa-masterchief.github.io/cortana/) · [How it's kept safe](#safety) · [Install](#install)
 
@@ -93,12 +93,26 @@ On a laptop with no GPU, Qwen3 4B writes **4–7 tokens per second**. Processing
 
 ## The hologram
 
-She's a 15,000-point WebGL bust, sampled from a public-domain (CC0) MakeHuman character by [`tools/face_from_glb.py`](tools/face_from_glb.py):
-- **Shaded by point density:** points gather where a key light falls.
-- **Real mouth and blinks:** each point keeps how it moves when her jaw opens and when she blinks, so her mouth follows her own voice and she blinks on her own.
-- **Five states:** listening turns her toward you and ripples the projector with your voice, thinking orbits her with violet data rings, confirmation turns her amber.
+She's a full-body, rigged 3D woman rendered as light with three.js:
+- **What you see:** her real mesh is drawn additively. The brightness of her own textures brings out her eyes, lips, brows and hair.
+- **What makes it a projection:** a rim light, scanlines, a sweep band, circuit traces pulsing across her clothes, glitch flicker and bloom.
+- **No muddled insides:** a depth-only copy of every mesh is drawn first, so only her nearest surface glows.
 
-She only animates while visible, renders at 30 fps when idle, and falls back to a procedural bust if the model file is missing. To use any glTF character you're allowed to use: `python tools/face_from_glb.py your.glb`.
+Her motion is procedural, driven by code on her skeleton:
+
+| State | Body | Face and colour |
+|---|---|---|
+| Idle | Breathes, shifts her weight, lets her gaze wander | Blue, resting half-smile, blinks |
+| Listening | Leans in, clasps her hands, tilts her head toward you | Camera eases closer |
+| Thinking | Raises a hand to her chin, looks up and aside | Violet, with data rings orbiting her |
+| Speaking | Gestures in time with her voice, nods | Lip-synced from her loudness (jaw and visemes) |
+| Asking to confirm | Opens her palms | Amber |
+
+The window renders at 60 fps while she's active and 30 at rest, and stops when hidden.
+
+**Fallbacks:**
+- **No WebGL2, or the model can't load:** a point-cloud bust (`hologram.js`) takes over. It is built from a public-domain MakeHuman figure by [`tools/face_from_glb.py`](tools/face_from_glb.py).
+- **Your own model:** any glTF with Mixamo-style bone names works; drop it in as `avatar.glb` in the data folder.
 
 ## Install
 
@@ -146,7 +160,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-139 tests run without a microphone, model or network:
+140 tests run without a microphone, model or network:
 - the confirmation policy and the taint escalation
 - yes/no parsing and URL and path guards
 - the agent loop against a scripted fake model: declines, unknown tools, crashes, loop limits, streaming
@@ -174,14 +188,17 @@ cortana/
   app.py          the running assistant and its state machine
   tools/          apps, system, files, web, productivity, and the 16-tool catalog
   voice/          speech detector, wake word, Whisper, Kokoro
-  ui/             token-guarded server and the hologram (static/)
-tests/            139 tests
+  ui/             token-guarded server; static/ holds the avatar renderer (avatar.js),
+                  the point-cloud fallback (hologram.js) and the window (app.js)
+tests/            140 tests
 tools/            hologram builder and screenshot helpers
 ```
 
 ## Credits
 
-- **Hologram figure:** sampled from `mpfb.glb` in [met4citizen/TalkingHead](https://github.com/met4citizen/TalkingHead), made with [MakeHuman MPFB](https://static.makehumancommunity.org/mpfb.html) and released under CC0.
+- **Avatar:** `avaturn.glb` from [met4citizen/TalkingHead](https://github.com/met4citizen/TalkingHead), created with [Avaturn](https://avaturn.me) for non-commercial use. It is not stored in this repo: Cortana downloads it once from a pinned commit and caches it locally.
+- **Fallback figure:** sampled from TalkingHead's `mpfb.glb`, made with [MakeHuman MPFB](https://static.makehumancommunity.org/mpfb.html) (CC0).
+- **3D rendering:** [three.js](https://threejs.org) r160 (MIT), vendored in `cortana/ui/static/vendor`.
 - **Models:** [Qwen3](https://github.com/QwenLM/Qwen3) via [Ollama](https://ollama.com), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [Kokoro](https://github.com/hexgrad/kokoro).
 - **Data:** weather from [Open-Meteo](https://open-meteo.com); answers from DuckDuckGo and Wikipedia.
 
