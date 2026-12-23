@@ -14,5 +14,5 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -r requirements-dev.txt
-      - run: python -m pyflakes cortana tests tools
+      - run: python -m pyflakes nyx tests tools
       - run: python -m pytest -q

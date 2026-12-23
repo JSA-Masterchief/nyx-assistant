@@ -2,15 +2,15 @@ import json
 
 import pytest
 
-import cortana.tools as _tools  # registers the tools
-from cortana.registry import REGISTRY, Param, Registry, Tool, ToolError, tool
-from cortana.safety import Risk
+import nyx.tools as _tools  # registers the tools
+from nyx.registry import REGISTRY, Param, Registry, Tool, ToolError, tool
+from nyx.safety import Risk
 
 
 def test_catalog_is_small_and_valid():
-    assert 12 <= len(REGISTRY) <= 20, "the model chooses better from a short menu"
+    assert 12 <= len(REGISTRY) <= 26, "the model chooses better from a short menu"
     blob = json.dumps(REGISTRY.schemas())
-    assert len(blob) < 7000, "every schema token is re-read on a cold start"
+    assert len(blob) < 9500, "every schema token is re-read on a cold start"
     for t in REGISTRY:
         fn = t.schema()["function"]
         assert fn["name"] == t.name and fn["description"]
@@ -29,6 +29,10 @@ def test_destructive_actions_need_confirmation():
     assert r("files", action="open", path="C:/tmp/setup.exe") == Risk.CONFIRM
     assert r("files", action="open", path="C:/tmp/notes.txt") == Risk.ACTION
     assert r("files", action="read", path="C:/tmp/notes.txt") == Risk.SAFE
+    assert r("window", action="close", name="chrome") == Risk.CONFIRM
+    assert r("window", action="focus", name="chrome") == Risk.ACTION
+    assert r("browser_tab", action="close", title="gmail") == Risk.CONFIRM
+    assert r("browser_tab", action="list") == Risk.SAFE
 
 
 def test_outside_text_is_marked_untrusted():
@@ -58,3 +62,18 @@ def test_duplicate_names_rejected():
     with pytest.raises(ValueError):
         reg.add(Tool("x", "d", lambda: ""))
 assert _tools.CTX is not None
+
+
+def test_typing_into_a_terminal_needs_a_yes(monkeypatch):
+    import psutil
+    import win32process
+    from nyx.tools import CTX
+    monkeypatch.setattr(CTX, "user_window", lambda: 1234)
+    monkeypatch.setattr(win32process, "GetWindowThreadProcessId", lambda h: (0, 42))
+    class P:
+        def __init__(self, pid): pass
+        def name(self): return "WindowsTerminal.exe"
+    monkeypatch.setattr(psutil, "Process", P)
+    assert REGISTRY.get("keyboard").effective_risk({"action": "type", "text": "rm -rf"}) == Risk.CONFIRM
+    P.name = lambda self: "notepad.exe"
+    assert REGISTRY.get("keyboard").effective_risk({"action": "type", "text": "hello"}) == Risk.ACTION

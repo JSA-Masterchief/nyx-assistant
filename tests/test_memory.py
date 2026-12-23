@@ -1,6 +1,6 @@
 import time
 
-from cortana.memory import Memory
+from nyx.memory import Memory
 
 
 def test_facts_dedupe_recall_and_forget(memory):

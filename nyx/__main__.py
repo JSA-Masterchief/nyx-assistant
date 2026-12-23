@@ -1,4 +1,4 @@
-"""python -m cortana [--text | --no-voice | --no-ui] [--check]"""
+"""python -m nyx [--text | --no-voice | --no-ui] [--check]"""
 from __future__ import annotations
 
 import argparse
@@ -6,10 +6,10 @@ import sys
 
 
 def check(config) -> int:
-    from .llm import Ollama
+    from .llm import make_llm
     print(f"data folder   {config.data_dir}")
-    ok, why = Ollama(config).health()
-    print(f"ollama        {'ok' if ok else why}  ({config.model})")
+    ok, why = make_llm(config).health()
+    print(f"{config.provider:13} {'ok' if ok else why}  ({config.model or 'no model set'})")
     try:
         import sounddevice as sd
         print(f"microphone    {sd.query_devices(kind='input')['name']}")
@@ -28,7 +28,7 @@ def check(config) -> int:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="cortana", description="Cortana, a local voice assistant.")
+    ap = argparse.ArgumentParser(prog="nyx", description="Nyx, a local voice assistant.")
     ap.add_argument("--text", action="store_true", help="terminal only: type, no voice, no window")
     ap.add_argument("--no-voice", action="store_true", help="hologram window, typing instead of speaking")
     ap.add_argument("--no-ui", action="store_true", help="voice only, no hologram window")
@@ -40,8 +40,8 @@ def main(argv=None) -> int:
     config = Config.from_env()
     if a.check:
         return check(config)
-    from .app import Cortana
-    Cortana(config, ui=not (a.text or a.no_ui), voice=not (a.text or a.no_voice)).run()
+    from .app import Nyx
+    Nyx(config, ui=not (a.text or a.no_ui), voice=not (a.text or a.no_voice)).run()
     return 0
 
 

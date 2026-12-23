@@ -2,7 +2,7 @@ name: hologram demo
 on:
   push:
     branches: [main]
-    paths: ["cortana/ui/static/**", ".github/workflows/pages.yml"]
+    paths: ["nyx/ui/static/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: cortana/ui/static
+          path: nyx/ui/static
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -9,3 +9,5 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+nyx/ui/static/models/test/
+desktop/node_modules/

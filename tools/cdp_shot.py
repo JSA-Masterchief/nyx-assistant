@@ -20,7 +20,7 @@ from pathlib import Path
 import psutil
 import websockets
 
-STATIC = Path(__file__).resolve().parent.parent / "cortana" / "ui" / "static"
+STATIC = Path(__file__).resolve().parent.parent / "nyx" / "ui" / "static"
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 
@@ -55,6 +55,8 @@ async def shoot(ws_url, url, out, w, h, wait, probe, gif=0):
 
         await call("Runtime.enable")
         await call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=False)
+        if "overlay" in url:      # keep the page's transparency in the screenshot
+            await call("Emulation.setDefaultBackgroundColorOverride", color={"r": 0, "g": 0, "b": 0, "a": 0})
         await call("Page.navigate", url=url)
         t_end = time.time() + wait
         while time.time() < t_end:
@@ -105,7 +107,7 @@ def main():
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     server = subprocess.Popen([sys.executable, "-m", "http.server", "8931", "--bind", "127.0.0.1"], cwd=STATIC,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    profile = Path(tempfile.mkdtemp(prefix="cortana-cdp-"))
+    profile = Path(tempfile.mkdtemp(prefix="nyx-cdp-"))
     edge = subprocess.Popen([EDGE, "--headless=new", "--remote-debugging-port=9333", f"--user-data-dir={profile}",
                              *(["--use-angle=d3d11", "--enable-gpu"] if a.gpu else
                                ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), "--hide-scrollbars",

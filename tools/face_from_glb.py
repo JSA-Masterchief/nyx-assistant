@@ -1,10 +1,10 @@
-"""Build Cortana's hologram figure from a glTF character.
+"""Build the fallback hologram figure from a glTF character.
 
 Loads the model in headless Edge with three.js (to decode any compression),
 reads every mesh with its jawOpen / viseme / eyeBlink morph targets, and
 samples points over the surface: denser where a key light falls, so the
 face is shaded by point density; no skin under the hair or the clothes.
-Writes cortana/ui/static/cortana.bin (x y z kind, jaw delta, blink delta).
+Writes nyx/ui/static/face.bin (x y z kind, jaw delta, blink delta).
 
     python tools/face_from_glb.py                  # the default CC0 character
     python tools/face_from_glb.py my_avatar.glb    # any glTF you may use
@@ -28,7 +28,7 @@ import psutil
 import websockets
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "cortana" / "ui" / "static" / "cortana.bin"
+OUT = ROOT / "nyx" / "ui" / "static" / "face.bin"
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 DEFAULT = "https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/mpfb.glb"   # CC0
 THREE = "https://cdn.jsdelivr.net/npm/three@0.160.0"
@@ -97,7 +97,7 @@ async def run_js(ws_url, expr):
 
 
 def extract(glb: bytes) -> list[dict]:
-    profile = Path(tempfile.mkdtemp(prefix="cortana-face-"))
+    profile = Path(tempfile.mkdtemp(prefix="nyx-face-"))
     edge = subprocess.Popen([EDGE, "--headless=new", "--remote-debugging-port=9334", f"--user-data-dir={profile}",
                              "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "https://example.com/"],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

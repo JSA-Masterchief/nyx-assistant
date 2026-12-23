@@ -4,7 +4,7 @@ import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from cortana.ui.server import Bus, create_app
+from nyx.ui.server import Bus, create_app
 
 TOKEN, PORT = "s3cret-token", 8765
 ORIGIN = {"origin": f"http://127.0.0.1:{PORT}"}
@@ -25,6 +25,7 @@ def test_page_needs_the_token(client):
     r = client.get(f"/?t={TOKEN}")
     assert r.status_code == 200 and "avatar.js" in r.text
     assert client.get("/hologram.js").status_code == 200        # the fallback
+    assert client.get("/avatar.js").headers["cache-control"] == "no-cache"   # never a stale figure
     assert client.get("/vendor/three.module.min.js").status_code == 200
 
 

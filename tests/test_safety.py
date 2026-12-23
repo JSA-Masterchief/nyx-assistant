@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from cortana.safety import AuditLog, Risk, is_within, needs_confirmation, parse_yes_no, safe_url, wrap_untrusted
+from nyx.safety import AuditLog, Risk, is_within, needs_confirmation, parse_yes_no, safe_url, wrap_untrusted
 
 
 @pytest.mark.parametrize("risk,tainted,expected", [

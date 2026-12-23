@@ -15,7 +15,7 @@ from pathlib import Path
 
 import psutil
 
-STATIC = Path(__file__).resolve().parent.parent / "cortana" / "ui" / "static"
+STATIC = Path(__file__).resolve().parent.parent / "nyx" / "ui" / "static"
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 
@@ -36,7 +36,7 @@ def main(out, states, size=(int(os.environ.get("SHOT_W", 440)), int(os.environ.g
     out.mkdir(parents=True, exist_ok=True)
     server = subprocess.Popen([sys.executable, "-m", "http.server", "8931", "--bind", "127.0.0.1"],
                               cwd=STATIC, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    profile = Path(tempfile.mkdtemp(prefix="cortana-shot-"))
+    profile = Path(tempfile.mkdtemp(prefix="nyx-shot-"))
     try:
         time.sleep(1)
         for s in states:

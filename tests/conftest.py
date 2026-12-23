@@ -1,8 +1,8 @@
 import pytest
 
-import cortana.tools as tools
-from cortana.config import Config
-from cortana.memory import Memory
+import nyx.tools as tools
+from nyx.config import Config
+from nyx.memory import Memory
 
 
 class FakeLLM:

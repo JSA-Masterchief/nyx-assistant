@@ -1,5 +1,5 @@
 [project]
-name = "cortana"
+name = "nyx"
 version = "1.0.0"
 description = "A local, voice-driven Windows assistant with a holographic avatar, long-term memory and a safety gate."
 readme = "README.md"
@@ -8,13 +8,13 @@ license = { text = "MIT" }
 authors = [{ name = "Jujhaar Singh Aidhen" }]
 
 [project.scripts]
-cortana = "cortana.__main__:main"
+nyx = "nyx.__main__:main"
 
 [tool.setuptools.packages.find]
-include = ["cortana*"]
+include = ["nyx*"]
 
 [tool.setuptools.package-data]
-"cortana.ui" = ["static/*"]
+"nyx.ui" = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

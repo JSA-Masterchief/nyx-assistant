@@ -1,6 +1,6 @@
 """The hologram window's backend: static files plus one WebSocket.
 
-The socket is the hologram's only link to Cortana, so it is locked down:
+The socket is the hologram's only link to Nyx, so it is locked down:
 it listens on 127.0.0.1 only, requires a random per-launch token, and
 rejects any Origin other than its own page. Without that, any website open
 in a browser could connect to localhost and send her commands.
@@ -46,18 +46,18 @@ class Bus:
             self.loop.call_soon_threadsafe(q.put_nowait, event)
 
 
-def create_app(bus: Bus, on_message, token: str, port: int, hello=None, avatar: Path | None = None) -> Starlette:
+def create_app(bus: Bus, on_message, token: str, port: int, hello=None, avatar: Path | None = None):
     origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
 
     async def index(request):
         if not secrets.compare_digest(request.query_params.get("t", ""), token):
-            return PlainTextResponse("Cortana's window needs the link printed in the terminal.", status_code=403)
+            return PlainTextResponse("This window needs the link printed in the terminal.", status_code=403)
         return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
 
     async def avatar_file(request):
-        # her 3D model, cached locally on first run (see app.fetch_avatar)
+        # optional: your own glTF figure, dropped in the data folder as avatar.glb
         if avatar is not None and avatar.is_file():
-            return FileResponse(avatar, media_type="model/gltf-binary", headers={"Cache-Control": "max-age=86400"})
+            return FileResponse(avatar, media_type="model/gltf-binary")
         return PlainTextResponse("not cached yet", status_code=404)
 
     async def ws(socket: WebSocket):
@@ -102,8 +102,28 @@ def create_app(bus: Bus, on_message, token: str, port: int, hello=None, avatar: 
         finally:
             bus.clients.discard(q)
 
-    return Starlette(routes=[Route("/", index), Route("/avatar.glb", avatar_file), WebSocketRoute("/ws", ws),
+    app = Starlette(routes=[Route("/", index), Route("/avatar.glb", avatar_file), WebSocketRoute("/ws", ws),
                              Mount("/", StaticFiles(directory=STATIC), name="static")])
+    return NoCache(app)
+
+
+class NoCache:
+    """Make the window re-check every file, so an update (or a removed
+    model) shows up on the next launch instead of a stale cached copy."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def send_no_cache(message):
+            if message["type"] == "http.response.start":
+                headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != b"cache-control"]
+                message = {**message, "headers": headers + [(b"cache-control", b"no-cache")]}
+            await send(message)
+        return await self.app(scope, receive, send_no_cache)
 
 
 class UIServer:
