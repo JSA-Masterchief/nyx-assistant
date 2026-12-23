@@ -1,6 +1,6 @@
-from cortana.agent import Agent, SentenceStream, build_context, clean_reply
-from cortana.registry import Param, Registry, tool
-from cortana.safety import AuditLog, Risk
+from nyx.agent import Agent, SentenceStream, build_context, clean_reply
+from nyx.registry import Param, Registry, tool
+from nyx.safety import AuditLog, Risk
 
 from .conftest import FakeLLM, call
 
@@ -24,7 +24,7 @@ def agent(llm, log, confirm=lambda p: False, audit=None, **kw):
 
 def test_plain_answer():
     a = agent(FakeLLM("Hello **there**!"), [])
-    assert a.handle("hi") == "Hello there!"
+    assert a.handle("tell me a fun fact") == "Hello there!"
 
 
 def test_action_runs_without_asking():
@@ -105,7 +105,8 @@ def test_step_limit():
 
 def test_stop_words_skip_the_model():
     llm = FakeLLM("should not be used")
-    assert agent(llm, []).handle("never mind") == "Okay."
+    from nyx import personality
+    assert agent(llm, []).handle("never mind") in [x.format(chief=personality.TITLE) for x in personality.STANDBY]
     assert llm.calls == []
 
 
@@ -136,7 +137,7 @@ def test_memory_goes_after_the_fixed_prefix(memory):
 
 
 def test_previous_conversation_is_remembered(tmp_path):
-    from cortana.memory import Memory
+    from nyx.memory import Memory
     m = Memory(tmp_path / "m.db")
     m.start_session()
     Agent(FakeLLM("Your tea timer is set."), Registry(), m, fast_paths=False).handle("set a tea timer")
@@ -157,3 +158,80 @@ def test_history_trimmed_in_large_steps():
 
 def test_clean_reply():
     assert clean_reply("<think>hmm</think>**Sure** - done 🚀") == "Sure - done"
+
+
+def test_offers_of_more_help_are_dropped():
+    said = []
+    a = agent(FakeLLM("It's sunny today. Would you like me to help with something else?"), [])
+    assert a.handle("weather", on_sentence=said.append) == "It's sunny today."
+    assert said == ["It's sunny today."]
+    assert clean_reply("Done. Anything else I can do?") == "Done."
+
+
+def test_fast_path_never_speaks_the_safety_wrapper(monkeypatch):
+    """Untrusted tool output is wrapped for the model; spoken, it must be plain."""
+    from nyx import intents
+    reg = Registry()
+    tool("system_status", "status", params={"what": Param("string", "w")}, untrusted=True, registry=reg)(
+        lambda what: "3 tabs open across 1 browser window.\nBrave window with 3 tabs: Mail; News; Docs")
+    monkeypatch.setattr(intents, "match", lambda text: ("system_status", {"what": "tabs"}))
+    said = []
+    reply = Agent(FakeLLM(), reg, fast_paths=True).handle("how many tabs", on_sentence=said.append)
+    assert "untrusted" not in reply.lower() and "<" not in reply
+    assert reply.startswith("You've got 3 tabs open")
+
+
+def test_a_fake_refusal_is_overruled_once():
+    """'I don't have access to YouTube' without trying a tool: she's made to try."""
+    log = []
+    llm = FakeLLM("I don't have access to YouTube, Chief.", call("open", what="youtube"), "Playing it now.")
+    reply = agent(llm, log).handle("play saadgi on youtube")
+    assert ("open", "youtube") in log and reply == "Playing it now."
+    assert any(m.get("role") == "system" and "You DO have tools" in m["content"] for m in llm.calls[1])
+
+
+def test_a_real_refusal_after_trying_stands():
+    llm = FakeLLM(call("boom"), "I couldn't do that, the tool failed.")
+    assert agent(llm, []).handle("x") == "I couldn't do that, the tool failed."
+
+
+def test_a_claimed_action_without_a_tool_is_made_real():
+    """'The remix is now playing' with no tool called: she has to actually do it."""
+    log = []
+    llm = FakeLLM("Got it, Chief. The remix is now playing.", call("open", what="remix"), "Playing the remix.")
+    assert agent(llm, log).handle("play the remix") == "Playing the remix."
+    assert ("open", "remix") in log
+    assert any(m.get("role") == "system" and "called no tool" in m["content"] for m in llm.calls[1])
+
+
+def test_chat_that_mentions_playing_is_left_alone():
+    llm = FakeLLM("I love playing chess with you, Chief.")
+    assert agent(llm, []).handle("what do you like?") == "I love playing chess with you, Chief."
+
+
+def test_a_self_reporting_action_needs_only_one_pass():
+    """'Open X' through the model: the tool's own result is the reply; no second pass."""
+    from nyx import agent as A
+    A.SELF_REPORTING.add("open")
+    try:
+        llm = FakeLLM(call("open", what="notepad"), "should not be needed")
+        reply = agent(llm, []).handle("open notepad please")
+        assert len(llm.calls) == 1 and "Opened notepad" in reply
+    finally:
+        A.SELF_REPORTING.discard("open")
+
+
+def test_an_overruled_refusal_is_never_spoken():
+    """The first, refused answer is replaced before anything is said: no double reply."""
+    said = []
+    llm = FakeLLM("No, Chief. I can't do that.", call("open", what="vs code"), "Opened it.")
+    agent(llm, []).handle("open vs code for me", on_sentence=said.append)
+    assert said == ["Opened it."]
+
+
+def test_hey_is_answered_instantly_without_the_model():
+    said = []
+    llm = FakeLLM()
+    reply = Agent(llm, make_registry([])).handle("Hey.", on_sentence=said.append)
+    assert said == [reply] and reply
+    assert llm.calls == []

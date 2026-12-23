@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from cortana import intents
-from cortana.registry import REGISTRY, ToolError
-from cortana.tools import apps, files
-from cortana.tools.productivity import parse_at, safe_eval
+from nyx import intents
+from nyx.registry import REGISTRY, ToolError
+from nyx.tools import apps, files
+from nyx.tools.productivity import parse_at, safe_eval
 
 INDEX = {"spotify": "shell:AppsFolder\\Spotify!App", "google chrome": "C:/x/Google Chrome.lnk",
          "visual studio code": "C:/x/Code.lnk", "visual studio 2022": "C:/x/VS.lnk", "whatsapp": "shell:WA"}
@@ -116,6 +116,31 @@ def test_memory_tool(memory):
     ("lock the computer", ("computer", {"action": "lock"})),
     ("what's 15% of 80", ("calculate", {"expression": "15% of 80"})),
     ("open youtube.com", ("browse", {"target": "youtube.com"})),
+    ("how many tabs do I have open on my browser?", ("system_status", {"what": "tabs"})),
+    ("how many tabs are open", ("system_status", {"what": "tabs"})),
+    ("what apps are open", ("system_status", {"what": "windows"})),
+    ("how's my battery", ("system_status", {"what": "battery"})),
+    ("switch to whatsapp", ("window", {"action": "focus", "name": "whatsapp"})),
+    ("switch to my youtube tab", ("browser_tab", {"action": "switch", "title": "youtube"})),
+    ("take me back to my chrome window", ("window", {"action": "focus", "name": "chrome"})),
+    ("minimize spotify", ("window", {"action": "minimize", "name": "spotify"})),
+    ("play lofi beats on youtube", ("play", {"query": "lofi beats", "where": "youtube"})),
+    ("play saadgi by nfak", ("play", {"query": "saadgi by nfak", "where": "youtube"})),
+    ("can you play saadgi by nfak from youtube", ("play", {"query": "saadgi by nfak", "where": "youtube"})),
+    ("i want to listen to blinding lights", ("play", {"query": "blinding lights", "where": "youtube"})),
+    ("play the song tum hi ho", ("play", {"query": "tum hi ho", "where": "youtube"})),
+    ("play", ("media", {"action": "play_pause"})),
+    ("put some music on", ("play", {"query": "chill lofi music mix", "where": "youtube"})),
+    ("remind me to drink water in 20 minutes", ("reminders", {"action": "remind", "text": "drink water", "minutes": 20.0})),
+    ("remind me to call mum at 6pm", ("reminders", {"action": "remind", "text": "call mum", "at_time": "6pm"})),
+    ("remind me in 1 hour to stretch", ("reminders", {"action": "remind", "text": "stretch", "minutes": 60.0})),
+    ("play something chill", ("play", {"query": "chill lofi music mix", "where": "youtube"})),
+    ("what's happening in tech", ("news", {"topic": "tech"})),
+    ("cricket news", ("news", {"topic": "cricket"})),
+    ("type hello world in notepad", ("keyboard", {"action": "type", "text": "hello world", "app": "notepad"})),
+    ("dark mode on", ("settings", {"what": "dark_mode"})),
+    ("open my latest download", ("files", {"action": "latest_download"})),
+    ("what's the news", ("news", {})),
 ])
 def test_fast_paths(said, expected):
     assert intents.match(said) == expected
@@ -134,3 +159,17 @@ def test_fast_path_opens_known_apps(monkeypatch):
     monkeypatch.setattr(apps, "app_index", lambda refresh=False: INDEX)
     assert intents.match("open spotify") == ("open_app", {"name": "spotify"})
     assert intents.match("could you launch vs code") == ("open_app", {"name": "vs code"})
+    assert intents.match("can u open whatsapp?") == ("open_app", {"name": "whatsapp"})
+    assert intents.match("pls open spotify") == ("open_app", {"name": "spotify"})
+
+
+def test_best_tab_matches_by_words_and_playing():
+    from nyx.tools.desktop import best_tab
+    tabs = [{"hwnd": 1, "index": 0, "title": "ACT and Mimic Deep Dive - Claude"},
+            {"hwnd": 1, "index": 1, "title": "(7) SAADGI - Nusrat Fateh Ali Khan - Jxona #remix - YouTube - Audio playing"},
+            {"hwnd": 1, "index": 2, "title": "How to Build RAG From Scratch - YouTube"}]
+    assert best_tab("saadgi by nfak", tabs)["index"] == 1
+    assert best_tab("SAADGI - Nusrat Fateh Ali Khan - Jxona remix nusratfat", tabs)["index"] == 1
+    assert best_tab("the tab playing music", tabs)["index"] == 1
+    assert best_tab("rag tutorial", tabs)["index"] == 2
+    assert best_tab("zebra", tabs) is None
