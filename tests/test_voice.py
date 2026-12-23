@@ -1,9 +1,24 @@
 import numpy as np
 import pytest
 
-from cortana.voice.tts import chime, speakable
-from cortana.voice.vad import FRAME, RATE, Segmenter
-from cortana.voice.wake import find_wake
+from nyx.voice.tts import chime, speakable
+from nyx.voice.vad import FRAME, RATE, Segmenter
+from nyx.voice.wake import find_wake
+
+
+@pytest.mark.parametrize("heard,woke,command", [
+    ("Nyx, what time is it?", True, "what time is it"),
+    ("Hey Nix open Spotify.", True, "open Spotify"),
+    ("Knicks. Set a timer for five minutes.", True, "Set a timer for five minutes"),
+    ("okay so Nicks lock the screen", True, "lock the screen"),
+    ("Nyx.", True, ""),
+    ("I was reading about Nyx", False, ""),
+    ("Nick, open my notes", False, ""),
+    ("Next song please", False, ""),
+    ("", False, ""),
+])
+def test_wake_word(heard, woke, command):
+    assert find_wake(heard) == (woke, command)
 
 
 @pytest.mark.parametrize("heard,woke,command", [
@@ -19,8 +34,8 @@ from cortana.voice.wake import find_wake
     ("Carton of milk please", False, ""),
     ("", False, ""),
 ])
-def test_wake_word(heard, woke, command):
-    assert find_wake(heard) == (woke, command)
+def test_a_longer_name_as_wake_word(heard, woke, command):
+    assert find_wake(heard, "cortana") == (woke, command)
 
 
 def tone(seconds, amp=0.2, f=220):
@@ -65,3 +80,14 @@ def test_speakable_and_chime():
     assert speakable("It's **31°C**, 40% humidity: https://x.y/z") == "It's 31 degrees, 40 percent humidity: a link"
     c = chime("wake")
     assert c.dtype == np.float32 and 0 < np.abs(c).max() < 1
+
+
+def test_her_pitch_never_leaves_the_natural_band():
+    """Resampled too far she sounds thick or squeaky; every mood's melody,
+    with its base pitch and the jitter, stays well inside the band."""
+    from nyx.voice.tts import _STYLE, _contour, PITCH_MIN, PITCH_MAX
+    u = np.linspace(0, 1, 200)
+    for mood, st in _STYLE.items():
+        curve = _contour(mood, u) * st["pitch"]
+        assert PITCH_MIN - 0.001 <= curve.min() and curve.max() <= PITCH_MAX + 0.001, mood   # render clamps too
+    assert 0.96 <= PITCH_MIN and PITCH_MAX <= 1.05
