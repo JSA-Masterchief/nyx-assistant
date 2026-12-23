@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nyx bar</title>
+<style>
+  :root { --ink: #dcf6ff; --ink-3: #6b8a99; --cyan: #5ad8ff; --violet: #8f80ff; --amber: #ffb54a; --accent: var(--cyan);
+          --display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --ink: #dcf6ff; } }
+  :root[data-theme="dark"] { --ink: #dcf6ff; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font: 14px var(--display); color: var(--ink); }
+  body[data-state="thinking"] { --accent: var(--violet); }
+  body[data-state="confirm"] { --accent: var(--amber); }
+  .pill { box-sizing: border-box; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 5px 0 10px;
+          border-radius: 999px; background: rgba(10, 18, 28, .82); border: 1px solid rgba(90, 216, 255, .22);
+          backdrop-filter: blur(14px); transition: border-color .3s, box-shadow .3s; }
+  body:not([data-state="idle"]):not([data-state="offline"]) .pill { border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+          box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .grip { -webkit-app-region: drag; app-region: drag; width: 16px; height: 16px; flex: none; display: grid; place-items: center; cursor: grab; }
+  .grip i { width: 9px; height: 9px; border: 1.5px solid var(--accent); transform: rotate(45deg); transition: border-color .3s; }
+  input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; }
+  input::placeholder { color: var(--ink-3); }
+  button { flex: none; width: 30px; height: 30px; max-height: calc(100% - 6px); border-radius: 50%; border: 0; cursor: pointer;
+           display: grid; place-items: center; color: var(--accent); background: rgba(90, 216, 255, .1); transition: background .2s, color .3s; }
+  button:hover { background: rgba(90, 216, 255, .2); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  body[data-state="listening"] button { background: var(--accent); color: #031018; animation: beat 1.1s ease-in-out infinite; }
+  @keyframes beat { 50% { transform: scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-state="offline">
+  <div class="pill">
+    <div class="grip" title="Drag to move"><i></i></div>
+    <input id="text" type="text" placeholder="Ask Nyx" aria-label="Ask Nyx" data-tpl="placeholder:Ask {n};aria-label:Ask {n}" maxlength="500" autocomplete="off">
+    <button id="mic" type="button" title="Talk to Nyx" aria-label="Talk to Nyx" data-tpl="title:Talk to {n};aria-label:Talk to {n}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+    </button>
+  </div>
+<script>
+(function () {
+  'use strict';
+  var token = new URLSearchParams(location.search).get('t'), ws = null, retry = 0;
+  var text = document.getElementById('text');
+  function named(n) {              // her name, as set on this PC (NYX_NAME)
+    document.querySelectorAll('[data-tpl]').forEach(function (el) {
+      el.dataset.tpl.replace(/\{n\}/g, n).split(';').forEach(function (pair) {
+        var i = pair.indexOf(':'), a = pair.slice(0, i), v = pair.slice(i + 1);
+        if (a === 'text') el.textContent = v; else el.setAttribute(a, v);
+      });
+    });
+  }
+  function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+  function connect() {
+    ws = new WebSocket('ws://' + location.host + '/ws?t=' + encodeURIComponent(token));
+    ws.onopen = function () { retry = 0; };
+    ws.onmessage = function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (_) { return; }
+      if (m.type === 'hello' || m.type === 'state') document.body.dataset.state = m.state;
+      if (m.type === 'hello' && m.name) named(m.name);
+      if (m.type === 'fullscreen' && window.nyxDesktop) window.nyxDesktop.fullscreen(m.on);
+    };
+    ws.onclose = function () { document.body.dataset.state = 'offline'; setTimeout(connect, Math.min(8000, 500 * Math.pow(2, retry++))); };
+  }
+  text.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && text.value.trim()) { send({ type: 'text', text: text.value.trim() }); text.value = ''; text.blur(); }
+    if (e.key === 'Escape') { text.value = ''; text.blur(); send({ type: 'stop' }); }
+  });
+  document.getElementById('mic').addEventListener('click', function () { send({ type: 'talk' }); });
+  connect();
+})();
+</script>
+</body>
+</html>

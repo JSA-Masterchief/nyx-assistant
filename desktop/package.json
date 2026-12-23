@@ -1,0 +1,11 @@
+{
+  "name": "nyx-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nyx as a transparent, always-on-top desktop overlay.",
+  "main": "main.js",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "33.2.1"
+  }
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#02060b">
+<title>Nyx</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 27 16 16 29 5 16Z' fill='none' stroke='%235ad8ff' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%235ad8ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-state="booting">
+<main class="shell">
+  <header class="bar">
+    <div class="brand"><i class="diamond"></i><span data-tpl="text:{N}">NYX</span></div>
+    <div class="status"><span class="status-dot"></span><span id="stateLabel">INITIALISING</span></div>
+  </header>
+  <div class="ticks" aria-hidden="true"></div>
+
+  <section class="stage" aria-label="Nyx's avatar" data-tpl="aria-label:{n}'s avatar">
+    <div class="beam" aria-hidden="true"></div>
+    <div class="halo" aria-hidden="true"></div>
+    <div class="base" aria-hidden="true"></div>
+    <canvas id="holo"></canvas>
+    <div class="tool" id="tool" aria-live="polite"></div>
+    <p class="fallback" id="fallback" hidden>This window can't draw the hologram (WebGL is off), but everything else works.</p>
+  </section>
+
+  <section class="talk" aria-live="polite">
+    <p class="you" id="you"></p>
+    <p class="said" id="said">Projection online.</p>
+  </section>
+
+  <section class="confirm" id="confirm" hidden role="alertdialog" aria-labelledby="confirmTitle">
+    <div class="confirm-head"><span id="confirmTitle">CONFIRM ACTION</span><span class="confirm-time" id="confirmTime">15</span></div>
+    <p id="confirmText"></p>
+    <div class="confirm-row">
+      <button class="btn deny" id="deny" type="button">Deny</button>
+      <button class="btn allow" id="allow" type="button">Allow</button>
+    </div>
+    <p class="confirm-hint" id="confirmHint">or say <b>yes</b> / <b>no</b></p>
+    <div class="confirm-bar"><i id="confirmBar"></i></div>
+  </section>
+
+  <form class="input" id="form" autocomplete="off">
+    <input id="text" type="text" placeholder="Type to Nyx" aria-label="Message Nyx" maxlength="500" data-tpl="placeholder:Type to {n};aria-label:Message {n}">
+    <button class="mic" id="mic" type="button" aria-label="Talk to Nyx" title="Talk (or say “Nyx”)" data-tpl="aria-label:Talk to {n};title:Talk (or say “{n}”)">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+    </button>
+  </form>
+  <footer class="foot"><span id="hint" data-tpl="text:Say “{n}” to wake her">Say “Nyx” to wake her</span><span><kbd>Esc</kbd> stop</span></footer>
+  <div class="toast" id="toast" hidden></div>
+  <div class="overlay-controls" aria-label="Window controls">
+    <div class="grip" title="Drag to move her">&#8942;&#8942;</div>
+    <button class="close" id="closeBtn" type="button" title="Close Nyx" aria-label="Close Nyx" data-tpl="title:Close {n};aria-label:Close {n}">&#215;</button>
+  </div>
+</main>
+<script>window.Holo = { _s: 'booting', set: function (s) { this._s = s; }, level: function () {}, ok: true };</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script type="module" src="avatar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
