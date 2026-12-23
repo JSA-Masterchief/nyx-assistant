@@ -1,0 +1,9 @@
+# Enough to run the tests: no models, microphone or GPU needed.
+requests>=2.31
+numpy>=1.26
+psutil>=5.9
+pywin32>=306
+starlette>=0.37
+httpx>=0.27
+pytest>=8
+pyflakes>=3

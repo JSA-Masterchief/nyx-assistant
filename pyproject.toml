@@ -1,0 +1,21 @@
+[project]
+name = "cortana"
+version = "1.0.0"
+description = "A local, voice-driven Windows assistant with a holographic avatar, long-term memory and a safety gate."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Jujhaar Singh Aidhen" }]
+
+[project.scripts]
+cortana = "cortana.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["cortana*"]
+
+[tool.setuptools.package-data]
+"cortana.ui" = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
