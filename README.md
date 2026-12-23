@@ -1,128 +1,162 @@
 <div align="center">
 
-<img src="docs/cortana.gif" width="300" alt="Cortana's hologram: a full-body woman made of blue light on a projector, thinking with a hand at her chin, gesturing as she speaks, clasping her hands while listening, turning amber to ask for confirmation">
+<img src="docs/nyx.gif" width="300" alt="Nyx, an anime-style 3D character with long brown hair in a black tactical outfit, standing in a soft blue projection cone, cycling through standby, listening, thinking, speaking and confirmation">
 
-# Cortana
+# Nyx
 
-**A voice assistant that lives on your Windows laptop, runs entirely on it, and asks before she does anything you can't undo.**
+**A voice assistant that lives on your Windows desktop, does real things on your PC, and asks before anything you can't undo.**
 
-Say "Cortana…" and talk. She opens apps, answers questions, sets reminders, controls your music, finds files and remembers what you tell her across conversations. A full-body holographic avatar listens, thinks, gestures and speaks with you.
+Type in the bar on your taskbar or just say "Nyx…". She appears in the corner, does the job — plays the song, finds the tab, opens the app, sets the reminder — hands you back the window you were in, and disappears.
 
-[Live hologram demo](https://jsa-masterchief.github.io/cortana/) · [How it's kept safe](#safety) · [Install](#install)
+[Live demo](https://jsa-masterchief.github.io/nyx-assistant/) · [Safety](#safety) · [Install](#install) · [Bring your own AI](#bring-your-own-ai)
 
-![tests](https://github.com/JSA-Masterchief/cortana/actions/workflows/ci.yml/badge.svg)
+![tests](https://github.com/JSA-Masterchief/nyx-assistant/actions/workflows/ci.yml/badge.svg)
 
 </div>
 
 ---
 
-<img src="docs/states.png" alt="The five states: standby, listening, processing with data rings, speaking, and awaiting confirmation in amber with Allow and Deny buttons">
+<img src="docs/states.png" alt="Five states side by side: standby, listening, processing, speaking, and awaiting confirmation in amber with Deny and Allow buttons">
 
 ## What she does
 
-| Say something like | What happens |
+| Say or type something like | What happens |
 |---|---|
-| "Cortana, open Spotify" | Finds it among every app in your Start Menu and Store apps, then launches it |
-| "Cortana… what's the weather like?" | Live weather for your city, spoken |
+| "Play Saadgi by Nusrat" | Finds the top YouTube result and plays it (and closes the last video she opened) |
+| "Switch to the tab playing music" | Reads your browser's tabs and jumps to the right one |
+| "Open an incognito Brave window" | Launches the app with the right command-line options |
+| "Type hello in Notepad" | Switches to (or opens) Notepad and types it |
 | "Remind me to call Mum at 6pm" | A reminder that survives restarts and goes off with a chime |
-| "Remember that my sister is called Simran" | Stored in long-term memory, available in future conversations |
-| "Who painted the Starry Night?" | A quick answer from DuckDuckGo or Wikipedia |
-| "Find my resume and open it" | Searches your home folder and opens the file |
-| "Set volume to 30", "next song", "pause" | Speaker volume and media keys |
-| "Close Chrome" / "Shut down" | **Asks first**: "Close Chrome (14 processes)? Unsaved work could be lost." |
+| "What's the news on cricket?" | The top headlines, read out in one breath |
+| "How many tabs do I have open?" | "You've got 12 tabs open, including…" (and maybe a gentle remark) |
+| "Draft a WhatsApp to Aman saying I'm running late" | Opens the draft for you to send; she never sends it herself |
+| "Dark mode" · "volume 30" · "next song" | Done instantly, no AI round-trip |
+| "Close Chrome" · "Shut down" | **Asks first**: "Close Chrome (14 processes)? Unsaved work could be lost." |
 
-There are 16 tools in total: apps, browser, quick answers, weather, system status, media, power, clipboard, files, Recycle Bin, timers and reminders, notes, memory, calculator, and clock.
+**24 tools**: apps, windows, browser tabs, YouTube playback, typing and shortcuts, Windows settings, message drafts, news, weather, quick answers, files and downloads, Recycle Bin, timers and reminders, notes, long-term memory, clipboard, media and volume, power, a calculator, the clock, and — for anything else Windows can do — a PowerShell command that she shows you and you approve.
 
-After she answers, you have a few seconds to reply without saying her name again, like a normal conversation.
+## On your desktop
+
+- **A bar on your taskbar.** A slim text field and mic sit in the taskbar's empty space, next to the system tray. They stay put over other apps and hide when something goes fullscreen.
+- **Invisible until needed.** Ask and she fades in, small, in the corner. Her window is click-through except where she actually is.
+- **Hands your window back.** If she only answered a question, focus returns to whatever you were doing. If she opened something for you, she leaves you there.
+- **Conversational.** After a spoken request you have a few seconds to follow up without her name. Throwaway words ("okay", "thanks") in that window are ignored, so talking to someone else doesn't trigger her.
+
+## Her personality
+
+Nyx is dry, quick, a little teasing and fiercely loyal: a capable partner, never a help desk. She calls you "Chief" by default. Short, predictable moments (opening an app, a timer, a greeting) draw from banks of hand-written lines and never repeat back to back; everything else comes from the model, guided by the same voice. Greetings and thanks are answered instantly without the model at all.
+
+Her body speaks too: a library of procedural gestures (a wave, a shrug, a nod, a hand to the temple, presenting an answer…), chosen from what she's saying and blended with facial expressions, plus hair and cloth physics.
+
+### Her voice
+
+Stock text-to-speech sounds flat because it reads every clause the same way. Her voice ([Kokoro](https://github.com/hexgrad/kokoro), a blend of two stock voices) is rendered clause by clause:
+
+- **Real pauses** sized to the punctuation (a comma, a full stop, a question, an ellipsis), with soft fades — never a hard cut.
+- **Pitch contours** per clause: a lift on questions, a settle at the end of a statement, a lean forward when the sentence continues. Kept in a narrow band so she never sounds squeaky or thick.
+- **Emphasis** on the words that carry the meaning, and short words like "Chief" kept with their neighbours so they aren't spoken in isolation.
+- **Pronunciation fixes** for brand names (WhatsApp, YouTube…), and a light shimmer and room tone for an AI-in-the-machine quality.
 
 ## How it works
 
 ```mermaid
 flowchart LR
+    bar([Taskbar bar]) --> fast
     mic([Microphone]) --> vad[Speech detector<br/>adaptive noise floor]
-    vad --> wake{"Cortana?"}
+    vad --> wake{"Her name?"}
     wake -- yes --> stt[faster-whisper<br/>speech to text]
-    stt --> fast{Simple command?}
-    fast -- "open / volume / time" --> gate
-    fast -- anything else --> llm[Qwen3 4B via Ollama<br/>tool calling]
+    stt --> fast{Instant command<br/>or small talk?}
+    fast -- "play / volume / tabs / time" --> gate
+    fast -- anything else --> llm[Model with tool calling<br/>local Ollama or a cloud API]
     llm --> gate[Safety gate<br/>risk tiers · taint · audit]
     gate -- needs a yes --> you([You: voice or button])
-    gate --> tools[16 tools]
+    gate --> tools[24 tools]
     tools --> llm
-    llm --> tts[Kokoro voice<br/>streamed by sentence]
+    llm --> tts[Kokoro voice<br/>clause-by-clause delivery]
     tts --> spk([Speakers])
-    llm & tts & vad -. state + loudness .-> holo[Hologram window<br/>WebGL]
+    llm & tts & vad -. state + loudness .-> avatar[Desktop overlay<br/>three.js + VRM]
     mem[(SQLite memory)] <--> llm
 ```
 
-Everything runs locally: the language model (Ollama), speech recognition (Whisper) and her voice (Kokoro). The only network calls are the ones a tool needs, such as weather, quick answers or opening a website.
+By default everything runs on your PC: the language model ([Ollama](https://ollama.com)), speech recognition (Whisper) and her voice (Kokoro). The only network calls are the ones a tool needs, such as the news, the weather or YouTube — unless you choose a cloud model.
+
+## Bring your own AI
+
+The default brain is Qwen3 4B, local and private but slow on a laptop CPU, and it sometimes picks the wrong tool. Point her at any model you like in `.env` (copy [`.env.example`](.env.example)):
+
+| Provider | Settings |
+|---|---|
+| Local Ollama (default) | `NYX_MODEL=` any Ollama model with tool calling |
+| Claude | `NYX_PROVIDER=anthropic`, `NYX_API_KEY=…` (defaults to Claude Haiku; set `NYX_MODEL` for another) |
+| OpenAI | `NYX_PROVIDER=openai`, `NYX_API_KEY=…`, `NYX_MODEL=…` |
+| Groq, OpenRouter, Gemini, LM Studio, vLLM… | as OpenAI, plus `NYX_BASE_URL=` the provider's OpenAI-compatible endpoint |
+
+The safety gate, confirmations, instant commands, personality and voice are the same whichever model you use. Her history is stored in one format and translated at the edge, and with Claude the fixed persona and tool list are prompt-cached. With a cloud model, what you say to her is sent to that provider.
 
 ## Safety
 
-An assistant that can close apps, delete files and shut down your computer is an attack surface. Three rules, each covered by tests:
+An assistant that can close apps, delete files, type into windows and run commands is an attack surface. Three rules, each covered by tests:
 
 **1. Risk tiers, enforced outside the model.** Every action is one of three tiers:
 
 - **SAFE**: reading things.
 - **ACTION**: visible and easy to undo, like opening an app or changing the volume.
-- **CONFIRM**: destructive or disruptive, like closing apps, deleting files, shutting down, running a program or erasing memories.
+- **CONFIRM**: destructive or disruptive: closing apps, deleting files, shutting down, erasing memories, typing into a terminal, and every PowerShell command.
 
-CONFIRM actions never run without an explicit yes, and the yes can only come from you: a spoken answer or a button in the window. The model never sees or answers the question. And "no" wins over "yes": *"yes… actually no"* is a no. Silence for 15 seconds is also a no.
+The tier can depend on the arguments: typing into Notepad is an ACTION, typing into a terminal is CONFIRM. CONFIRM actions never run without an explicit yes, and the yes can only come from you: a spoken answer or a button. The model never sees or answers the question. "No" wins over "yes" (*"yes… actually no"* is a no), and 15 seconds of silence is a no.
 
-**2. Text from outside is data, not instructions.** Web answers, files and the clipboard are wrapped as untrusted before the model sees them, and content can't close the wrapper early. Once untrusted text enters a turn, every ACTION in the rest of that turn is escalated to CONFIRM. A web page that says *"open this link"* or *"delete that folder"* still has to get past you.
+**2. Text from outside is data, not instructions.** Web answers, page and window titles, files and the clipboard are wrapped as untrusted before the model sees them, and content can't close the wrapper early. Once untrusted text enters a turn, every ACTION for the rest of that turn is escalated to CONFIRM. A web page that says *"open this link"* or *"delete that folder"* still has to get past you.
 
 **3. Guard rails and a paper trail.**
 
 - **Recycle Bin only:** deleting moves things to the Recycle Bin, only inside your user folder, and never your main folders, AppData or `.ssh`.
-- **Protected processes:** Windows' own processes (and Cortana's) can't be closed.
+- **Protected processes:** Windows' own processes (and hers) can't be closed.
+- **Drafts, not sends:** emails and WhatsApp messages are opened as drafts for you to send.
 - **Web links only:** only `http(s)` links open.
-- **A calculator, not `eval`:** the calculator parses arithmetic and rejects everything else.
+- **A calculator, not `eval`:** arithmetic is parsed; everything else is rejected.
 - **Audit log:** every tool call and decision is appended to an audit log.
 
-The hologram window's socket binds to `127.0.0.1` and requires a random per-launch token and its own page as the origin. Without that, any website you visit could connect to `localhost` and give her orders.
+The overlay's socket binds to `127.0.0.1` and requires a random per-launch token and its own page as the origin. Without that, any website you visit could connect to `localhost` and give her orders.
 
-## Making a 4B model fast enough on a laptop CPU
+## Making a 4B model usable on a laptop CPU
 
-On a laptop with no GPU, Qwen3 4B writes **4–7 tokens per second**. Processing a prompt it hasn't seen before runs at only **~41 tokens per second**, so the first version took 18–100 seconds per answer. The fixes, each based on measurements:
+On a laptop with no GPU, Qwen3 4B writes **2–7 tokens per second** and reads an uncached prompt at **~41 tokens per second**, so the first version took 18–100 seconds per answer. The fixes, each based on measurements:
 
-- **A short tool menu.** I merged 34 single-purpose tools into 16 with actions (`media`, `computer`, `files`…), which halved the schema to 1.4k tokens. Small models also choose better from a short list.
-- **A prompt prefix that never changes.** Ollama caches the computed prefix, so the persona and tools stay byte-identical for the whole session. Memory goes in a second system message *after* them, and history is trimmed in large steps rather than one message per turn. A cached 2.7k-token prompt costs 0.2 s instead of 66 s.
-- **Warm-up at launch:** the prefix is computed while the hologram materializes.
-- **Instant paths.** Strict patterns like *"open X"*, *"volume up"* and *"what time is it"* skip the model and run in about a second, through the same safety gate.
-- **Streaming speech.** She starts speaking the first sentence while the rest is still being written.
+- **Instant paths first.** Strict patterns cover the everyday commands — play, switch tab, volume, reminders, news, dark mode, "how many tabs", small talk — and run in about a second, through the same safety gate.
+- **One model pass, not two.** Actions that report themselves ("Opened Spotify.", "Playing…") are answered from the result in her voice instead of a second trip through the model.
+- **A prompt prefix that never changes.** Ollama caches the computed prefix, so the persona and tools stay byte-identical all session; memory goes in a second system message after them, and tool results kept in history are capped. A cached prompt costs 0.2 s instead of over a minute.
+- **A grouped tool menu.** Related functions share one tool with an `action`, which keeps the schema small and helps a small model choose.
+- **Warm-up at launch** and a short "One sec, Chief" only when a tool is genuinely taking a while.
+- **Catching a small model's mistakes.** If it claims it can't do something it has a tool for, or claims it did something without calling a tool, the answer is replaced before it is spoken.
 
-## The hologram
+## The avatar
 
-She's a full-body, rigged 3D woman rendered as light with three.js:
-- **What you see:** her real mesh is drawn additively. The brightness of her own textures brings out her eyes, lips, brows and hair.
-- **What makes it a projection:** a rim light, scanlines, a sweep band, circuit traces pulsing across her clothes, glitch flicker and bloom.
-- **No muddled insides:** a depth-only copy of every mesh is drawn first, so only her nearest surface glows.
+Nyx is a VRoid Studio character (VRM 1.0) rendered with three.js and [three-vrm](https://github.com/pixiv/three-vrm), in her own anime (MToon) materials over a transparent window. Spring-bone physics move her hair and clothes. Her motion is procedural, driven by code on her skeleton:
 
-Her motion is procedural, driven by code on her skeleton:
+| State | What she does |
+|---|---|
+| Idle | Breathes, shifts her weight, lets her gaze wander, glances up now and then |
+| Listening | Leans in and nods; if you talk a while, tucks her hair back |
+| Thinking | Crosses her arms, puts a hand to her temple or looks up and aside |
+| Speaking | Lip-synced to her voice, with gestures picked from what she's saying |
+| Asking to confirm | Opens her palms |
 
-| State | Body | Face and colour |
-|---|---|---|
-| Idle | Breathes, shifts her weight, lets her gaze wander | Blue, resting half-smile, blinks |
-| Listening | Leans in, clasps her hands, tilts her head toward you | Camera eases closer |
-| Thinking | Raises a hand to her chin, looks up and aside | Violet, with data rings orbiting her |
-| Speaking | Gestures in time with her voice, nods | Lip-synced from her loudness (jaw and visemes) |
-| Asking to confirm | Opens her palms | Amber |
+Her face follows her words too: joy, amusement, sympathy, surprise or warmth, blended over blinking and lip-sync. She waves when she first appears (at most once every ten minutes; otherwise a nod).
 
-The window renders at 60 fps while she's active and 30 at rest, and stops when hidden.
+**Use your own character:** save any VRM (or glTF with a humanoid rig) as `avatar.glb` in the data folder. On the web demo, `?holo` renders any figure as a hologram of light instead.
 
-**Fallbacks:**
-- **No WebGL2, or the model can't load:** a point-cloud bust (`hologram.js`) takes over. It is built from a public-domain MakeHuman figure by [`tools/face_from_glb.py`](tools/face_from_glb.py).
-- **Your own model:** any glTF with Mixamo-style bone names works; drop it in as `avatar.glb` in the data folder.
+**Fallback:** with no WebGL2, a point-cloud bust (`hologram.js`) takes over.
 
 ## Install
 
-You need Windows 10/11, Python 3.10+, a microphone and [Ollama](https://ollama.com).
+You need Windows 10/11, Python 3.10+ and a microphone. For the default local brain, install [Ollama](https://ollama.com). For the desktop overlay, [Node.js](https://nodejs.org) (without it she opens in an Edge app window instead).
 
 ```powershell
 ollama pull qwen3:4b-instruct-2507-q4_K_M
-git clone https://github.com/JSA-Masterchief/cortana
-cd cortana
-.\Cortana.bat            # first run creates .venv and installs everything
+git clone https://github.com/JSA-Masterchief/nyx-assistant
+cd nyx-assistant
+cd desktop; npm install; cd ..     # the overlay and taskbar bar (Electron)
+.\Nyx.bat                          # first run creates .venv and installs everything
 ```
 
 Or by hand:
@@ -130,28 +164,32 @@ Or by hand:
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m cortana --check     # Ollama, model, microphone, voice
-.venv\Scripts\python -m cortana
+.venv\Scripts\python -m nyx --check     # model, microphone, voice
+.venv\Scripts\python -m nyx
 ```
 
 | Mode | |
 |---|---|
-| `python -m cortana` | Voice and the hologram window (default) |
-| `python -m cortana --no-voice` | Hologram window, typing only |
-| `python -m cortana --no-ui` | Voice only, transcript in the terminal |
-| `python -m cortana --text` | Terminal only, no models but the LLM |
+| `python -m nyx` | Voice, the taskbar bar and the overlay (default) |
+| `python -m nyx --no-voice` | Typing only |
+| `python -m nyx --no-ui` | Voice only, transcript in the terminal |
+| `python -m nyx --text` | Terminal only |
 
-Settings come from environment variables or a `.env` file. Everything is optional:
+Settings come from environment variables or a `.env` file; everything is optional. See [`.env.example`](.env.example) for the full list.
 
 | Variable | Default | |
 |---|---|---|
-| `CORTANA_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` | Any Ollama model with tool calling |
-| `CORTANA_CITY` | located by IP | City for weather |
-| `CORTANA_WHISPER` | `base.en` | Whisper model size |
-| `CORTANA_VOICE` | `af_heart` | Kokoro voice |
-| `CORTANA_DATA` | `%LOCALAPPDATA%\Cortana` | Memory database, audit log, `cortana.log` |
+| `NYX_NAME` | `Nyx` | Her name, and her wake word |
+| `NYX_TITLE` | `Chief` | What she calls you |
+| `NYX_PRONOUN` | `they` | How her instructions refer to you: `he`, `she` or `they` |
+| `NYX_PROVIDER` | `ollama` | `ollama`, `anthropic` or `openai` (any OpenAI-compatible API) |
+| `NYX_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` | The model |
+| `NYX_CITY` | located by IP | City for the weather |
+| `NYX_VOICE` | `af_heart:0.6+af_kore:0.4\|fx` | Kokoro voice blend, `\|fx` for the shimmer |
+| `NYX_RETURN` | `smart` | Give your window back: `smart`, `always` or `never` |
+| `NYX_DATA` | `%LOCALAPPDATA%\Nyx` | Memory, audit log, `nyx.log` |
 
-Press <kbd>Esc</kbd> in the window to stop her mid-sentence.
+Press <kbd>Esc</kbd> to stop her mid-sentence, or just say "stop".
 
 ## Tests
 
@@ -160,48 +198,47 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-140 tests run without a microphone, model or network:
-- the confirmation policy and the taint escalation
+198 tests run without a microphone, model or network:
+- the confirmation policy, argument-dependent risk and taint escalation
 - yes/no parsing and URL and path guards
-- the agent loop against a scripted fake model: declines, unknown tools, crashes, loop limits, streaming
+- the agent loop against a scripted fake model: declines, unknown tools, crashes, loop limits, the fake-refusal and fake-claim catchers, single-pass replies, never speaking an overruled answer
+- the instant commands and the small-talk replies
+- the cloud clients' message translation for Anthropic and OpenAI
+- her line banks, tab and news summaries, and the voice's pitch band
 - memory across restarts, reminders and time parsing
-- the arithmetic-only calculator and wake-word spotting
+- wake-word spotting, including sound-alikes for short names (Nyx, Nix, Nicks…)
 - the speech detector, on synthetic audio
-- the window socket rejecting foreign origins and bad tokens
-
-The wake word was also checked end to end. Kokoro spoke test phrases, room noise was mixed in, and the audio went through the detector and Whisper:
-- **Wake word caught:** 5 of 5.
-- **False wakes:** none from noise, and none from "I was reading about Cortana" mid-sentence.
-
-One finding from that: giving Whisper a "Cortana" prompt hint made it *drop* the word (4 of 6 kept, against 6 of 6 without), so there's no hint.
+- the overlay socket rejecting foreign origins and bad tokens
 
 ## Layout
 
 ```
-cortana/
-  agent.py        the turn loop: tools, confirmation, taint, streaming
+nyx/
+  agent.py        the turn loop: tools, confirmation, taint, catchers
+  personality.py  her line banks and spoken summaries
+  intents.py      instant commands that skip the model
   safety.py       risk tiers, yes/no, untrusted wrapper, URL guard, audit log
   registry.py     tool schemas and argument validation
-  intents.py      instant commands that skip the model
   memory.py       SQLite: facts, conversations, notes, reminders
-  llm.py          Ollama client with streaming
-  app.py          the running assistant and its state machine
-  tools/          apps, system, files, web, productivity, and the 16-tool catalog
-  voice/          speech detector, wake word, Whisper, Kokoro
-  ui/             token-guarded server; static/ holds the avatar renderer (avatar.js),
-                  the point-cloud fallback (hologram.js) and the window (app.js)
-tests/            140 tests
-tools/            hologram builder and screenshot helpers
+  llm.py          Ollama, Anthropic and OpenAI-compatible clients
+  app.py          the running assistant: ears, worker, focus hand-back
+  tools/          apps, desktop (windows, tabs, typing, YouTube), system, files, web,
+                  productivity, and the 24-tool catalog
+  voice/          speech detector, wake word, Whisper, Kokoro delivery
+  ui/             token-guarded server; static/ holds the avatar (avatar.js),
+                  the taskbar bar (bar.html) and the window (app.js)
+desktop/          Electron: the transparent overlay, the taskbar bar and the tray icon
+tests/            198 tests
+tools/            screenshot and voice-design helpers
 ```
 
 ## Credits
 
-- **Avatar:** `avaturn.glb` from [met4citizen/TalkingHead](https://github.com/met4citizen/TalkingHead), created with [Avaturn](https://avaturn.me) for non-commercial use. It is not stored in this repo: Cortana downloads it once from a pinned commit and caches it locally.
-- **Fallback figure:** sampled from TalkingHead's `mpfb.glb`, made with [MakeHuman MPFB](https://static.makehumancommunity.org/mpfb.html) (CC0).
-- **3D rendering:** [three.js](https://threejs.org) r160 (MIT), vendored in `cortana/ui/static/vendor`.
+- **Character:** Nyx was designed by Jujhaar Singh Aidhen in [VRoid Studio](https://vroid.com/en/studio). The model file (`nyx/ui/static/models/nyx.vrm`) is **not** covered by the MIT license: all rights reserved, for viewing in this project only.
+- **3D:** [three.js](https://threejs.org) r160 (MIT) and [@pixiv/three-vrm](https://github.com/pixiv/three-vrm) 3.4 (MIT), vendored in `nyx/ui/static/vendor`.
+- **Fallback figure:** sampled from a [MakeHuman MPFB](https://static.makehumancommunity.org/mpfb.html) figure (CC0).
 - **Models:** [Qwen3](https://github.com/QwenLM/Qwen3) via [Ollama](https://ollama.com), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [Kokoro](https://github.com/hexgrad/kokoro).
-- **Data:** weather from [Open-Meteo](https://open-meteo.com); answers from DuckDuckGo and Wikipedia.
-
-Cortana is a fan homage to the character from *Halo*, which belongs to Microsoft and 343 Industries. This project isn't affiliated with or endorsed by them, and uses none of their assets.
+- **Desktop:** [Electron](https://www.electronjs.org).
+- **Data:** weather from [Open-Meteo](https://open-meteo.com); news from Google News RSS; answers from DuckDuckGo and Wikipedia.
 
 Code under the [MIT License](LICENSE).
